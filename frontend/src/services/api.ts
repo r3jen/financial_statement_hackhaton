@@ -1,0 +1,159 @@
+const API_BASE_URL = 'http://localhost:8000';
+
+export interface FinancialMetric {
+  tahun: number;
+  name: string;
+  value: number;
+}
+
+export interface AnalysisResult {
+  success: boolean;
+  message: string;
+  records_count: number;
+  sample_data: FinancialMetric[];
+  pivot_data?: any[];
+  years_analyzed?: number[];
+  is_pivot_format?: boolean;
+  raw_data?: any[];
+  pivot_dataframe?: any[];
+}
+
+export interface SaveFileRequest {
+  data: any[];
+  filename: string;
+  format: 'pivot' | 'long';
+}
+
+export interface SaveFileResponse {
+  success: boolean;
+  message: string;
+  filename: string;
+  file_path: string;
+  download_url: string;
+  format: string;
+}
+
+export interface AvailableFile {
+  filename: string;
+  size_bytes: number;
+  size_mb: number;
+  download_url: string;
+}
+
+export interface ResultsList {
+  available_files: AvailableFile[];
+  total_files: number;
+}
+
+class FinancialAnalysisAPI {
+  private baseURL: string;
+
+  constructor(baseURL: string = API_BASE_URL) {
+    this.baseURL = baseURL;
+  }
+
+  // Health check
+  async checkHealth(): Promise<any> {
+    try {
+      const response = await fetch(`${this.baseURL}/health`);
+      return await response.json();
+    } catch (error) {
+      console.error('Health check failed:', error);
+      throw error;
+    }
+  }
+
+  // Upload dan analisis PDF
+  async analyzePDFs(files: File[]): Promise<AnalysisResult> {
+    try {
+      const formData = new FormData();
+      files.forEach((file, index) => {
+        formData.append('files', file);
+      });
+
+      const response = await fetch(`${this.baseURL}/analyze`, {
+        method: 'POST',
+        body: formData,
+      });
+
+      if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(errorData.detail || 'Upload failed');
+      }
+
+      return await response.json();
+    } catch (error) {
+      console.error('PDF analysis failed:', error);
+      throw error;
+    }
+  }
+
+  // List semua file hasil
+  async getResultsList(): Promise<ResultsList> {
+    try {
+      const response = await fetch(`${this.baseURL}/results`);
+      if (!response.ok) {
+        throw new Error('Failed to fetch results');
+      }
+      return await response.json();
+    } catch (error) {
+      console.error('Failed to get results list:', error);
+      throw error;
+    }
+  }
+
+  // Download file CSV
+  async downloadCSV(filename: string): Promise<Blob> {
+    try {
+      const response = await fetch(`${this.baseURL}/results/${filename}`);
+      if (!response.ok) {
+        throw new Error('Failed to download file');
+      }
+      return await response.blob();
+    } catch (error) {
+      console.error('Download failed:', error);
+      throw error;
+    }
+  }
+
+  // Get sample data
+  async getSampleData(): Promise<FinancialMetric[]> {
+    try {
+      const response = await fetch(`${this.baseURL}/sample-data`);
+      if (!response.ok) {
+        throw new Error('Failed to fetch sample data');
+      }
+      const data = await response.json();
+      return data.sample_data;
+    } catch (error) {
+      console.error('Failed to get sample data:', error);
+      throw error;
+    }
+  }
+
+  // Save analysis result to CSV
+  async saveAnalysisResult(request: SaveFileRequest): Promise<SaveFileResponse> {
+    try {
+      const response = await fetch(`${this.baseURL}/save-analysis`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(request),
+      });
+
+      if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(errorData.detail || 'Save failed');
+      }
+
+      return await response.json();
+    } catch (error) {
+      console.error('Save analysis failed:', error);
+      throw error;
+    }
+  }
+}
+
+export const financialAnalysisAPI = new FinancialAnalysisAPI();
+export default FinancialAnalysisAPI;

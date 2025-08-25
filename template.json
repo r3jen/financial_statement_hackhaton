@@ -1,0 +1,147 @@
+{
+    "elementStyling": {
+      "cards": {
+        "background": "#f6f2ee",
+        "border": "#eeebe9",
+        "shadow": "0 4px 12px rgba(242, 215, 185, 0.5)",
+        "borderRadius": "12px",
+        "icons": {
+          "fill": "#1c1003",
+          "background": "none"
+        },
+        "content": {
+          "textPrimary": "#1c1003",
+          "textSecondary": "#d2d4db"
+        }
+      },
+      "buttons": {
+        "primary": {
+          "background": "#f8f8f8",
+          "text": "#1c1003",
+          "border": "none",
+          "hover": {
+            "background": "#e7e9ed",
+            "text": "#1c1003"
+          },
+          "active": {
+            "background": "#d2d4db"
+          },
+          "disabled": {
+            "background": "#eeebe9",
+            "text": "#a0a0a0"
+          },
+          "focus": {
+            "outline": "2px solid #4ECDC4"
+          }
+        }
+      },
+      "navigation": {
+        "sidebar": {
+          "background": "#151515",
+          "icon": "#1c1003",
+          "hover": {
+            "background": "#1f1f1f",
+            "icon": "#ffffff"
+          },
+          "active": {
+            "background": "#ffffff",
+            "icon": "#FF6B6B"
+          }
+        }
+      },
+      "charts": {
+        "bar": {
+          "fill": "#ffffff"
+        },
+        "line": {
+          "color": "#FF6B6B",
+          "highlight": "#4ECDC4"
+        },
+        "gradient": {
+          "type": "linear-gradient",
+          "direction": "90deg",
+          "startColor": "#f8f8f8",
+          "endColor": "#f8f8f8"
+        }
+      },
+      "typography": {
+        "title": {
+          "fontSize": "18px",
+          "fontWeight": "600",
+          "color": "#1c1003"
+        },
+        "subtitle": {
+          "fontSize": "14px",
+          "color": "#d2d4db"
+        },
+        "caption": {
+          "fontSize": "12px",
+          "color": "#d2d4db"
+        }
+      },
+      "progressIndicators": {
+        "cart": {
+          "percentageColor": "#4ECDC4",
+          "trackColor": "#d2d4db"
+        }
+      }
+    },
+    "effects": {
+      "shadows": {
+        "card": "0 4px 12px rgba(242, 215, 185, 0.5)",
+        "hoverCard": "0 6px 16px rgba(0,0,0,0.08)"
+      },
+      "borderRadius": {
+        "card": "12px",
+        "button": "8px",
+        "input": "6px"
+      },
+      "hoverStates": {
+        "card": {
+          "shadow": "0 6px 16px rgba(0,0,0,0.08)"
+        },
+        "button": {
+          "background": "#e7e9ed"
+        }
+      }
+    },
+    "componentStates": {
+      "card": {
+        "default": {
+          "background": "#f6f2ee",
+          "border": "#eeebe9"
+        },
+        "hover": {
+          "shadow": "0 6px 16px rgba(0,0,0,0.08)"
+        }
+      },
+      "button": {
+        "default": {
+          "background": "#f8f8f8",
+          "text": "#1c1003"
+        },
+        "hover": {
+          "background": "#e7e9ed"
+        },
+        "active": {
+          "background": "#d2d4db"
+        },
+        "disabled": {
+          "background": "#eeebe9",
+          "text": "#a0a0a0"
+        },
+        "focus": {
+          "outline": "2px solid #4ECDC4"
+        }
+      }
+    },
+    "rules": {
+      "doNot": [
+        "Do NOT apply card gradients to icon backgrounds.",
+        "Do NOT use navigation icon color (#1c1003) for button text.",
+        "Do NOT apply hover shadows on text-only elements.",
+        "Do NOT use chart line highlight (#4ECDC4) for button backgrounds."
+      ]
+    }
+  }
+  

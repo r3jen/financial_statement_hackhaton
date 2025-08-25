@@ -1,87 +1,51 @@
-import React, { useState } from 'react';
-import { RatioDetailCard } from '../components/RatioDetailCard';
-import { Button } from '../components/Button';
-
-interface RatioCalculation {
-  name: string;
-  formula: string;
-  currentValue: number;
-  previousValue: number;
-  unit: string;
-  description: string;
-  category: string;
-}
+import React, { useState, useEffect } from 'react';
+import { PDFUploader } from '../components/PDFUploader';
+import { ResultsFileList } from '../components/ResultsFileList';
+import { FileDataViewer } from '../components/FileDataViewer';
+import { financialAnalysisAPI, FinancialMetric } from '../services/api';
 
 const FinancialRatios: React.FC = () => {
-  const [selectedCategory, setSelectedCategory] = useState<string>('all');
+  const [analysisData, setAnalysisData] = useState<any[]>([]);
+  const [yearsAnalyzed, setYearsAnalyzed] = useState<number[]>([]);
+  const [isLoading, setIsLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [hasData, setHasData] = useState(false);
+  const [selectedFile, setSelectedFile] = useState<string | null>(null);
 
-  const ratios: RatioCalculation[] = [
-    {
-      name: 'Current Ratio',
-      formula: 'Aktiva Lancar / Kewajiban Lancar',
-      currentValue: 2.5,
-      previousValue: 2.2,
-      unit: '',
-      description: 'Mengukur kemampuan perusahaan membayar kewajiban jangka pendek',
-      category: 'likuiditas'
-    },
-    {
-      name: 'Quick Ratio',
-      formula: '(Aktiva Lancar - Persediaan) / Kewajiban Lancar',
-      currentValue: 1.8,
-      previousValue: 1.6,
-      unit: '',
-      description: 'Mengukur kemampuan perusahaan membayar kewajiban tanpa persediaan',
-      category: 'likuiditas'
-    },
-    {
-      name: 'Debt to Equity',
-      formula: 'Total Utang / Total Ekuitas',
-      currentValue: 0.8,
-      previousValue: 0.9,
-      unit: '',
-      description: 'Mengukur leverage keuangan perusahaan',
-      category: 'solvabilitas'
-    },
-    {
-      name: 'ROE',
-      formula: 'Laba Bersih / Total Ekuitas',
-      currentValue: 15.2,
-      previousValue: 14.0,
-      unit: '%',
-      description: 'Mengukur pengembalian atas investasi pemegang saham',
-      category: 'profitabilitas'
-    },
-    {
-      name: 'ROA',
-      formula: 'Laba Bersih / Total Aset',
-      currentValue: 8.7,
-      previousValue: 8.1,
-      unit: '%',
-      description: 'Mengukur efisiensi penggunaan aset',
-      category: 'profitabilitas'
-    },
-    {
-      name: 'Net Profit Margin',
-      formula: 'Laba Bersih / Pendapatan',
-      currentValue: 12.8,
-      previousValue: 12.5,
-      unit: '%',
-      description: 'Mengukur margin laba bersih dari pendapatan',
-      category: 'profitabilitas'
+  // Load sample data on component mount
+  useEffect(() => {
+    loadSampleData();
+  }, []);
+
+  const loadSampleData = async () => {
+    try {
+      setIsLoading(true);
+      const sampleData = await financialAnalysisAPI.getSampleData();
+      setAnalysisData(sampleData);
+      setHasData(true);
+      setError(null);
+    } catch (err) {
+      console.error('Failed to load sample data:', err);
+      setError('Gagal memuat data sample. Pastikan backend berjalan.');
+    } finally {
+      setIsLoading(false);
     }
-  ];
+  };
 
-  const categories = [
-    { id: 'all', label: 'Semua' },
-    { id: 'likuiditas', label: 'Likuiditas' },
-    { id: 'solvabilitas', label: 'Solvabilitas' },
-    { id: 'profitabilitas', label: 'Profitabilitas' }
-  ];
+  const handleAnalysisComplete = (data: any[], pivotData?: any[], years?: number[]) => {
+    setAnalysisData(data);
+    if (years) setYearsAnalyzed(years);
+    setHasData(true);
+    setError(null);
+  };
 
-  const filteredRatios = selectedCategory === 'all' 
-    ? ratios 
-    : ratios.filter(ratio => ratio.category === selectedCategory);
+  const handleFileSelect = (filename: string) => {
+    setSelectedFile(filename);
+  };
+
+  const handleCloseFileViewer = () => {
+    setSelectedFile(null);
+  };
 
   const containerStyle: React.CSSProperties = {
     padding: '32px',
@@ -106,18 +70,23 @@ const FinancialRatios: React.FC = () => {
     marginBottom: '24px',
   };
 
-  const filterStyle: React.CSSProperties = {
-    display: 'flex',
-    gap: '12px',
-    marginBottom: '32px',
-    flexWrap: 'wrap' as const,
-    justifyContent: 'center' as const,
+  const emptyStateStyle: React.CSSProperties = {
+    textAlign: 'center' as const,
+    padding: '80px 20px',
+    color: '#64748b',
   };
 
-  const gridStyle: React.CSSProperties = {
-    display: 'grid',
-    gridTemplateColumns: 'repeat(auto-fit, minmax(400px, 1fr))',
-    gap: '24px',
+  const emptyTitleStyle: React.CSSProperties = {
+    fontSize: '24px',
+    fontWeight: '600',
+    color: '#374151',
+    marginBottom: '16px',
+  };
+
+  const emptyDescriptionStyle: React.CSSProperties = {
+    fontSize: '16px',
+    color: '#6b7280',
+    marginBottom: '32px',
   };
 
   return (
@@ -125,44 +94,40 @@ const FinancialRatios: React.FC = () => {
       <div style={headerStyle}>
         <h1 style={titleStyle}>Rasio Keuangan</h1>
         <p style={subtitleStyle}>
-          Analisis mendalam terhadap berbagai rasio keuangan perusahaan
+          Analisis mendalam terhadap berbagai rasio keuangan perusahaan menggunakan AI
         </p>
       </div>
 
-      <div style={filterStyle}>
-        {categories.map(category => (
-          <Button
-            key={category.id}
-            onClick={() => setSelectedCategory(category.id)}
-            style={{
-              background: selectedCategory === category.id 
-                ? '#3b82f6' 
-                : '#ffffff',
-              color: selectedCategory === category.id ? '#ffffff' : '#374151',
-              border: selectedCategory === category.id 
-                ? 'none' 
-                : '1px solid #d1d5db',
-            }}
-          >
-            {category.label}
-          </Button>
-        ))}
-      </div>
+      {/* PDF Uploader */}
+      <PDFUploader onAnalysisComplete={handleAnalysisComplete} />
 
-      <div style={gridStyle}>
-        {filteredRatios.map((ratio, index) => (
-          <RatioDetailCard
-            key={index}
-            name={ratio.name}
-            formula={ratio.formula}
-            currentValue={ratio.currentValue}
-            previousValue={ratio.previousValue}
-            unit={ratio.unit}
-            description={ratio.description}
-            category={ratio.category}
-          />
-        ))}
-      </div>
+      {/* Results File List */}
+      <ResultsFileList onFileSelect={handleFileSelect} />
+
+      {/* File Data Viewer */}
+      {selectedFile && (
+        <FileDataViewer 
+          filename={selectedFile} 
+          onClose={handleCloseFileViewer} 
+        />
+      )}
+
+      {/* Empty State */}
+      {!hasData && (
+        <div style={emptyStateStyle}>
+          <div style={{
+            fontSize: '64px',
+            marginBottom: '24px',
+            opacity: '0.5',
+          }}>
+            📊
+          </div>
+          <h2 style={emptyTitleStyle}>Belum Ada Data Analisis</h2>
+                    <p style={emptyDescriptionStyle}>
+            Upload dokumen keuangan (PDF) untuk memulai analisis rasio keuangan menggunakan AI.
+          </p>
+        </div>
+      )}
     </div>
   );
 };
