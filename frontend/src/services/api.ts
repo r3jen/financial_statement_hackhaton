@@ -60,6 +60,40 @@ export interface ResultsList {
   total_files: number;
 }
 
+export interface FinancialInsights {
+  overall_assessment: {
+    health_score: string;
+    category: string;
+    executive_summary: string;
+  };
+  key_strengths: string[];
+  areas_of_concern: string[];
+  financial_trends: {
+    revenue_trend: string;
+    profitability_trend: string;
+    working_capital_trend: string;
+  };
+  strategic_recommendations: Array<{
+    priority: string;
+    action: string;
+    expected_impact: string;
+    timeline: string;
+  }>;
+  risk_factors: string[];
+  opportunities: string[];
+}
+
+export interface InsightsResponse {
+  success: boolean;
+  message: string;
+  insights: FinancialInsights;
+  metadata: {
+    data_points_analyzed: number;
+    ai_model: string;
+    analysis_type: string;
+  };
+}
+
 class FinancialAnalysisAPI {
   private baseURL: string;
 
@@ -182,6 +216,31 @@ class FinancialAnalysisAPI {
       return await response.json();
     } catch (error) {
       console.error('CSV analysis failed:', error);
+      throw error;
+    }
+  }
+
+  // Generate financial insights menggunakan Gemini AI
+  async generateFinancialInsights(analysisData: any[]): Promise<InsightsResponse> {
+    try {
+      const response = await fetch(`${this.baseURL}/financial-insights`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          analysis_data: analysisData
+        }),
+      });
+
+      if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(errorData.detail || 'Insights generation failed');
+      }
+
+      return await response.json();
+    } catch (error) {
+      console.error('Financial insights generation failed:', error);
       throw error;
     }
   }

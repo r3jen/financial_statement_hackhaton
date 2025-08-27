@@ -8,6 +8,7 @@ from typing import List
 import pandas as pd
 from financial_analyzer import analyze_pdf_files
 from financial_analysis import analyze_csv_file
+from financial_health_advisor import FinancialHealthAdvisor
 
 app = FastAPI(
     title="Financial Ratio Analysis API",
@@ -277,6 +278,45 @@ async def analyze_csv_by_filename(filename: str):
     """
     return await analyze_csv({"filename": filename})
 
+@app.post("/financial-insights")
+async def generate_financial_insights(request: dict):
+    """
+    Generate financial insights using Gemini AI based on Financial Analysis Summary
+    
+    Args:
+        request: Dictionary dengan key 'analysis_data' yang berisi complete analysis data
+        
+    Returns:
+        JSON dengan insights dari AI tentang kondisi keuangan perusahaan
+    """
+    try:
+        analysis_data = request.get("analysis_data", [])
+        if not analysis_data:
+            raise HTTPException(status_code=400, detail="Analysis data tidak boleh kosong")
+        
+        # Initialize Financial Health Advisor
+        advisor = FinancialHealthAdvisor()
+        
+        # Generate insights
+        print("🤖 Generating financial insights with Gemini...")
+        result = advisor.analyze_financial_health(analysis_data)
+        
+        return {
+            "success": result["success"],
+            "message": result["message"],
+            "insights": result["insights"],
+            "metadata": {
+                "data_points_analyzed": len(analysis_data),
+                "ai_model": "Gemini 2.0 Flash",
+                "analysis_type": "Financial Health Assessment"
+            }
+        }
+        
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Error generating insights: {str(e)}")
+
 @app.get("/sample-data")
 async def get_sample_data():
     """Endpoint untuk testing - return sample data dalam format pivot"""
@@ -318,5 +358,9 @@ async def get_sample_data():
 
 if __name__ == "__main__":
     import uvicorn
-    uvicorn.run(app, host="0.0.0.0", port=8000)
+    import os
+    
+    # Get port from environment variable (Cloud Run uses PORT env var)
+    port = int(os.getenv("PORT", 8000))
+    uvicorn.run(app, host="0.0.0.0", port=port)
 

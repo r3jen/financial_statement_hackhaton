@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { X, Download, ArrowLeft, Calculator, TrendingUp } from 'lucide-react';
 import { financialAnalysisAPI, FinancialAnalysisResponse } from '../services/api';
 import { FinancialAnalysisTable } from './FinancialAnalysisTable';
+import { FinancialInsightsPanel } from './FinancialInsightsPanel';
 
 interface FileDataViewerProps {
   filename: string;
@@ -486,6 +487,14 @@ export const FileDataViewer: React.FC<FileDataViewerProps> = ({ filename, onClos
         <FinancialAnalysisTable
           analysisData={analysisData.complete_analysis}
           columns={analysisData.columns}
+        />
+      )}
+
+      {/* Financial Insights Panel */}
+      {analysisData && analysisData.complete_analysis && (
+        <FinancialInsightsPanel
+          analysisData={analysisData.complete_analysis}
+          isVisible={true}
         />
       )}
     </div>
