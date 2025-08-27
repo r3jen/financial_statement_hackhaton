@@ -76,7 +76,7 @@ TEKS SUMBER (OCR):
 
 ATURAN
 - Bahasa Indonesia/Inggris.
-- Ambil angka dari tabel neraca & laba rugi (2 tahun terakhir).
+- Ambil angka dari tabelx neraca & laba rugi (2 tahun terakhir).
 - Normalisasi angka sesuai skala. Kembalikan angka tanpa pemisah ribuan/simbol/satuan.
 - Jika tidak ditemukan/meragukan, isi 0.
 - Jangan sertakan teks lain selain JSON final.

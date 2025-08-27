@@ -7,6 +7,7 @@ import tempfile
 from typing import List
 import pandas as pd
 from financial_analyzer import analyze_pdf_files
+from financial_analysis import analyze_csv_file
 
 app = FastAPI(
     title="Financial Ratio Analysis API",
@@ -38,9 +39,18 @@ async def root():
         "message": "Financial Ratio Analysis API",
         "version": "1.0.0",
         "endpoints": {
-            "analyze": "/analyze",
-            "results": "/results",
-            "health": "/health"
+            "analyze": "/analyze - Upload dan analisis PDF",
+            "analyze_csv": "/analyze-csv - Analisis file CSV yang tersedia",
+            "analyze_csv_by_filename": "/analyze-csv/{filename} - Analisis CSV berdasarkan nama file",
+            "results": "/results - List semua file hasil",
+            "download": "/results/{filename} - Download file hasil",
+            "save": "/save-analysis - Simpan hasil analisis",
+            "sample": "/sample-data - Sample data untuk testing",
+            "health": "/health - Health check"
+        },
+        "description": {
+            "csv_analysis": "Endpoint baru untuk analisis finansial dari CSV dengan Financial Summary, Ratios, dan WI Cycle",
+            "supported_files": "File CSV di folder result: karawang.csv, pohon_raya_audited.csv, pohon_raya_audited copy.csv"
         }
     }
 
@@ -204,6 +214,68 @@ async def save_analysis_result(request: dict):
         
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Error saving file: {str(e)}")
+
+@app.post("/analyze-csv")
+async def analyze_csv(request: dict):
+    """
+    Analisis data keuangan dari CSV yang sudah tersedia
+    
+    Args:
+        request: Dictionary dengan key 'filename' yang merujuk ke file CSV di folder result
+        
+    Returns:
+        JSON dengan hasil analisis lengkap termasuk Financial Summary, Ratios, dan WI Cycle
+    """
+    try:
+        filename = request.get("filename")
+        if not filename:
+            raise HTTPException(status_code=400, detail="Filename tidak boleh kosong")
+        
+        # Path ke file CSV di folder result
+        csv_path = os.path.join(RESULT_DIR, filename)
+        
+        if not os.path.exists(csv_path):
+            raise HTTPException(status_code=404, detail=f"File {filename} tidak ditemukan di folder result")
+        
+        # Analisis CSV
+        print(f"🔍 Starting CSV analysis: {filename}")
+        analysis_result = analyze_csv_file(csv_path)
+        
+        if not analysis_result["success"]:
+            raise HTTPException(status_code=500, detail=analysis_result["message"])
+        
+        return {
+            "success": True,
+            "message": "Analisis CSV berhasil diselesaikan",
+            "filename": filename,
+            "original_data": analysis_result["original_data"],
+            "financial_summary": analysis_result["financial_summary"],
+            "complete_analysis": analysis_result["complete_analysis"],
+            "columns": analysis_result["columns"],
+            "analysis_sections": {
+                "financial_highlight": "Ringkasan keuangan dengan persentase terhadap sales",
+                "financial_ratio": "Rasio keuangan termasuk Revenue Growth, Current Ratio, EBITDA, DSR, dll",
+                "wi_cycle": "Working Capital Cycle analysis termasuk AR DOH, INV DOH, AP DOH, dll"
+            }
+        }
+        
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Error during CSV analysis: {str(e)}")
+
+@app.get("/analyze-csv/{filename}")
+async def analyze_csv_by_filename(filename: str):
+    """
+    Analisis data keuangan dari CSV yang sudah tersedia berdasarkan filename
+    
+    Args:
+        filename: Nama file CSV di folder result
+        
+    Returns:
+        JSON dengan hasil analisis lengkap
+    """
+    return await analyze_csv({"filename": filename})
 
 @app.get("/sample-data")
 async def get_sample_data():

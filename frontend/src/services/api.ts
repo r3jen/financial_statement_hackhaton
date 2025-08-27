@@ -33,6 +33,21 @@ export interface SaveFileResponse {
   format: string;
 }
 
+export interface FinancialAnalysisResponse {
+  success: boolean;
+  message: string;
+  filename: string;
+  original_data: any[];
+  financial_summary: any[];
+  complete_analysis: any[];
+  columns: string[];
+  analysis_sections: {
+    financial_highlight: string;
+    financial_ratio: string;
+    wi_cycle: string;
+  };
+}
+
 export interface AvailableFile {
   filename: string;
   size_bytes: number;
@@ -150,6 +165,23 @@ class FinancialAnalysisAPI {
       return await response.json();
     } catch (error) {
       console.error('Save analysis failed:', error);
+      throw error;
+    }
+  }
+
+  // Analisis CSV file yang sudah tersedia
+  async analyzeCSVFile(filename: string): Promise<FinancialAnalysisResponse> {
+    try {
+      const response = await fetch(`${this.baseURL}/analyze-csv/${filename}`);
+      
+      if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(errorData.detail || 'Analysis failed');
+      }
+
+      return await response.json();
+    } catch (error) {
+      console.error('CSV analysis failed:', error);
       throw error;
     }
   }

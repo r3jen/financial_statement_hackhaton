@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
-import { X, Download, ArrowLeft } from 'lucide-react';
-import { financialAnalysisAPI } from '../services/api';
+import { X, Download, ArrowLeft, Calculator, TrendingUp } from 'lucide-react';
+import { financialAnalysisAPI, FinancialAnalysisResponse } from '../services/api';
+import { FinancialAnalysisTable } from './FinancialAnalysisTable';
 
 interface FileDataViewerProps {
   filename: string;
@@ -13,10 +14,13 @@ export const FileDataViewer: React.FC<FileDataViewerProps> = ({ filename, onClos
   const [error, setError] = useState<string | null>(null);
   const [searchTerm, setSearchTerm] = useState('');
   const [currentPage, setCurrentPage] = useState(1);
+  const [analysisData, setAnalysisData] = useState<FinancialAnalysisResponse | null>(null);
+  const [isAnalyzing, setIsAnalyzing] = useState(false);
   const itemsPerPage = 20;
 
   useEffect(() => {
     loadFileData();
+    runFinancialAnalysis(); // Auto-run analysis when file loads
   }, [filename]);
 
   const loadFileData = async () => {
@@ -46,6 +50,22 @@ export const FileDataViewer: React.FC<FileDataViewerProps> = ({ filename, onClos
       setError('Gagal memuat data dari file');
     } finally {
       setIsLoading(false);
+    }
+  };
+
+  const runFinancialAnalysis = async () => {
+    try {
+      setIsAnalyzing(true);
+      setError(null);
+      
+      const result = await financialAnalysisAPI.analyzeCSVFile(filename);
+      setAnalysisData(result);
+      
+    } catch (err) {
+      console.error('Analysis failed:', err);
+      setError('Gagal melakukan analisis finansial. Pastikan backend berjalan.');
+    } finally {
+      setIsAnalyzing(false);
     }
   };
 
@@ -257,25 +277,54 @@ export const FileDataViewer: React.FC<FileDataViewerProps> = ({ filename, onClos
           </h3>
         </div>
 
-        <button
-          onClick={exportToCSV}
-          style={{
-            background: '#10b981',
-            color: '#ffffff',
-            border: 'none',
-            borderRadius: '6px',
-            padding: '8px 16px',
-            fontSize: '13px',
-            fontWeight: '500',
-            cursor: 'pointer',
-            display: 'flex',
-            alignItems: 'center',
-            gap: '6px',
-          }}
-        >
-          <Download size={14} />
-          Export CSV
-        </button>
+        <div style={{
+          display: 'flex',
+          gap: '12px',
+          alignItems: 'center',
+        }}>
+          {isAnalyzing && (
+            <div style={{
+              display: 'flex',
+              alignItems: 'center',
+              gap: '8px',
+              padding: '8px 12px',
+              background: '#f3f4f6',
+              borderRadius: '6px',
+              fontSize: '13px',
+              color: '#6b7280',
+            }}>
+              <div style={{
+                width: '14px',
+                height: '14px',
+                border: '2px solid #d1d5db',
+                borderTop: '2px solid #3b82f6',
+                borderRadius: '50%',
+                animation: 'spin 1s linear infinite',
+              }} />
+              Analyzing...
+            </div>
+          )}
+
+          <button
+            onClick={exportToCSV}
+            style={{
+              background: '#10b981',
+              color: '#ffffff',
+              border: 'none',
+              borderRadius: '6px',
+              padding: '8px 16px',
+              fontSize: '13px',
+              fontWeight: '500',
+              cursor: 'pointer',
+              display: 'flex',
+              alignItems: 'center',
+              gap: '6px',
+            }}
+          >
+            <Download size={14} />
+            Export CSV
+          </button>
+        </div>
       </div>
 
       {/* Search */}
@@ -311,7 +360,7 @@ export const FileDataViewer: React.FC<FileDataViewerProps> = ({ filename, onClos
         </span>
       </div>
 
-      {/* Table */}
+      {/* Original CSV Data Table */}
       <div style={{
         overflowX: 'auto',
         border: '1px solid #e5e7eb',
@@ -430,6 +479,14 @@ export const FileDataViewer: React.FC<FileDataViewerProps> = ({ filename, onClos
             Next
           </button>
         </div>
+      )}
+
+      {/* Financial Analysis Table */}
+      {analysisData && (
+        <FinancialAnalysisTable
+          analysisData={analysisData.complete_analysis}
+          columns={analysisData.columns}
+        />
       )}
     </div>
   );
