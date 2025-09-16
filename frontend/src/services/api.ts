@@ -244,6 +244,31 @@ class FinancialAnalysisAPI {
       throw error;
     }
   }
+
+  // Update CSV data dengan nilai yang sudah diedit
+  async updateCSVData(filename: string, data: FinancialMetric[]): Promise<{success: boolean, message: string}> {
+    try {
+      const response = await fetch(`${this.baseURL}/update-csv-data/${filename}`, {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          data: data
+        }),
+      });
+
+      if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(errorData.detail || 'Update failed');
+      }
+
+      return await response.json();
+    } catch (error) {
+      console.error('CSV update failed:', error);
+      throw error;
+    }
+  }
 }
 
 export const financialAnalysisAPI = new FinancialAnalysisAPI();

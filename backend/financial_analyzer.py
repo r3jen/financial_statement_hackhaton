@@ -67,7 +67,7 @@ def build_prompt_for_values(ocr_text: str) -> str:
     return f"""
 PERAN
 Kamu adalah asisten ekstraksi laporan keuangan. Tugasmu:
-1) Mengambil nilai numerik aktual dari laporan keuangan untuk setiap tahun yang tercantum (biasanya 2 tahun terakhir).
+1) Mengambil semua nilai numerik aktual dari laporan keuangan untuk setiap tahun yang tercantum (bisa lebih dari 2 tahun).
 2) Kembalikan hasil dalam JSON, dikelompokkan per tahun.
 3) Jika skala "jutaan/millions" → ×1,000,000; "miliar/billions" → ×1,000,000,000.
 
@@ -76,7 +76,7 @@ TEKS SUMBER (OCR):
 
 ATURAN
 - Bahasa Indonesia/Inggris.
-- Ambil angka dari tabelx neraca & laba rugi (2 tahun terakhir).
+- Ambil angka dari tabel neraca & laba rugi untuk SEMUA tahun yang tersedia (bukan hanya 2 tahun).
 - Normalisasi angka sesuai skala. Kembalikan angka tanpa pemisah ribuan/simbol/satuan.
 - Jika tidak ditemukan/meragukan, isi 0.
 - Jangan sertakan teks lain selain JSON final.
@@ -113,6 +113,12 @@ FORMAT KELUARAN (JSON SAJA):
   }},
   {{
     "tahun": 2021,
+    "data": [
+      {{ "name": "jumlah asset lancar", "value": 0 }}
+    ]
+  }},
+    {{
+    "tahun": 2020,
     "data": [
       {{ "name": "jumlah asset lancar", "value": 0 }}
     ]

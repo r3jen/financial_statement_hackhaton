@@ -278,6 +278,88 @@ async def analyze_csv_by_filename(filename: str):
     """
     return await analyze_csv({"filename": filename})
 
+@app.put("/update-csv-data/{filename}")
+async def update_csv_data(filename: str, request: dict):
+    """
+    Update data CSV yang sudah diedit oleh user
+    
+    Args:
+        filename: Nama file CSV yang akan diupdate
+        request: Dictionary dengan key 'data' yang berisi data yang sudah diedit
+        
+    Returns:
+        JSON konfirmasi update berhasil
+    """
+    try:
+        updated_data = request.get("data", [])
+        if not updated_data:
+            raise HTTPException(status_code=400, detail="Data tidak boleh kosong")
+        
+        # Path file CSV
+        csv_path = os.path.join(RESULT_DIR, filename)
+        if not os.path.exists(csv_path):
+            raise HTTPException(status_code=404, detail=f"File {filename} tidak ditemukan")
+        
+        # Convert updated data back to CSV format
+        if updated_data:
+            # Group data by years and metrics
+            data_dict = {}
+            years = sorted(list(set([item.get('tahun') for item in updated_data])))
+            
+            for item in updated_data:
+                metric_name = item.get('name', '')
+                year = item.get('tahun')
+                value = item.get('value', 0)
+                
+                if metric_name not in data_dict:
+                    data_dict[metric_name] = {'name': metric_name}
+                
+                data_dict[metric_name][str(year)] = value
+            
+            # Create CSV content matching original format (year columns first, then name)
+            import csv
+            import io
+            import shutil
+            
+            output = io.StringIO()
+            # Format: year1,year2,...,name (matching original CSV structure)
+            fieldnames = [str(year) for year in years] + ['name']
+            writer = csv.DictWriter(output, fieldnames=fieldnames)
+            
+            writer.writeheader()
+            for metric_name, row_data in data_dict.items():
+                # Reformat row data to match fieldnames order
+                csv_row = {}
+                for year in years:
+                    csv_row[str(year)] = row_data.get(str(year), 0)
+                csv_row['name'] = metric_name
+                writer.writerow(csv_row)
+            
+            csv_content = output.getvalue()
+            
+            # Backup original file
+            backup_path = csv_path + '.backup'
+            if os.path.exists(csv_path):
+                import shutil
+                shutil.copy2(csv_path, backup_path)
+            
+            # Write updated data
+            with open(csv_path, 'w', newline='', encoding='utf-8') as f:
+                f.write(csv_content)
+            
+            return {
+                "success": True,
+                "message": f"Data CSV {filename} berhasil diupdate",
+                "filename": filename,
+                "backup_created": backup_path,
+                "updated_records": len(updated_data)
+            }
+        
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Error updating CSV data: {str(e)}")
+
 @app.post("/financial-insights")
 async def generate_financial_insights(request: dict):
     """

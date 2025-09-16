@@ -1,8 +1,9 @@
-import React, { useState, useEffect } from 'react';
-import { X, Download, ArrowLeft, Calculator, TrendingUp } from 'lucide-react';
-import { financialAnalysisAPI, FinancialAnalysisResponse } from '../services/api';
+import React, { useState, useEffect, useCallback } from 'react';
+import { Download, ArrowLeft } from 'lucide-react';
+import { financialAnalysisAPI, FinancialAnalysisResponse, FinancialMetric } from '../services/api';
 import { FinancialAnalysisTable } from './FinancialAnalysisTable';
 import { FinancialInsightsPanel } from './FinancialInsightsPanel';
+import { EditableDataTable } from './EditableDataTable';
 
 interface FileDataViewerProps {
   filename: string;
@@ -11,20 +12,13 @@ interface FileDataViewerProps {
 
 export const FileDataViewer: React.FC<FileDataViewerProps> = ({ filename, onClose }) => {
   const [data, setData] = useState<any[]>([]);
+  const [financialMetrics, setFinancialMetrics] = useState<FinancialMetric[]>([]);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [searchTerm, setSearchTerm] = useState('');
-  const [currentPage, setCurrentPage] = useState(1);
   const [analysisData, setAnalysisData] = useState<FinancialAnalysisResponse | null>(null);
   const [isAnalyzing, setIsAnalyzing] = useState(false);
-  const itemsPerPage = 20;
 
-  useEffect(() => {
-    loadFileData();
-    runFinancialAnalysis(); // Auto-run analysis when file loads
-  }, [filename]);
-
-  const loadFileData = async () => {
+  const loadFileData = useCallback(async () => {
     try {
       setIsLoading(true);
       setError(null);
@@ -46,15 +40,43 @@ export const FileDataViewer: React.FC<FileDataViewerProps> = ({ filename, onClos
       });
       
       setData(rows);
+      
+      // Convert to FinancialMetric format for EditableDataTable
+      const metrics: FinancialMetric[] = [];
+      
+      rows.forEach((row, index) => {
+        const itemName = row.name || row.Name || row['name'] || `Item ${index + 1}`;
+        
+        Object.keys(row).forEach(key => {
+          // Skip name columns and process year columns
+          if (key.toLowerCase() !== 'name' && key !== 'name' && key !== 'Name') {
+            const year = parseInt(key) || new Date().getFullYear();
+            const rawValue = row[key]?.toString() || '0';
+            const value = parseFloat(rawValue.replace(/[^\d.-]/g, '')) || 0;
+            
+            // Only add if value is meaningful
+            if (rawValue.trim() !== '' && !isNaN(value)) {
+              metrics.push({
+                tahun: year,
+                name: itemName,
+                value: value
+              });
+            }
+          }
+        });
+      });
+      
+      console.log('📊 Converted metrics:', metrics.slice(0, 3)); // Debug log
+      setFinancialMetrics(metrics);
     } catch (err) {
       console.error('Failed to load file data:', err);
       setError('Gagal memuat data dari file');
     } finally {
       setIsLoading(false);
     }
-  };
+  }, [filename]);
 
-  const runFinancialAnalysis = async () => {
+  const runFinancialAnalysis = useCallback(async () => {
     try {
       setIsAnalyzing(true);
       setError(null);
@@ -68,7 +90,12 @@ export const FileDataViewer: React.FC<FileDataViewerProps> = ({ filename, onClos
     } finally {
       setIsAnalyzing(false);
     }
-  };
+  }, [filename]);
+
+  useEffect(() => {
+    loadFileData();
+    runFinancialAnalysis(); // Auto-run analysis when file loads
+  }, [loadFileData, runFinancialAnalysis]);
 
   const exportToCSV = () => {
     if (!data || data.length === 0) return;
@@ -91,32 +118,6 @@ export const FileDataViewer: React.FC<FileDataViewerProps> = ({ filename, onClos
     document.body.removeChild(link);
   };
 
-  const formatValue = (value: string) => {
-    if (!value) return '-';
-    
-    // Check if it's a number
-    const numValue = parseFloat(value.replace(/[^\d.-]/g, ''));
-    if (!isNaN(numValue)) {
-      return numValue.toLocaleString('id-ID');
-    }
-    
-    return value;
-  };
-
-  // Filter data based on search
-  const filteredData = data.filter(row => {
-    if (!searchTerm) return true;
-    return Object.values(row).some(value => {
-      if (value === null || value === undefined) return false;
-      return value.toString().toLowerCase().includes(searchTerm.toLowerCase());
-    });
-  });
-
-  // Pagination
-  const totalPages = Math.ceil(filteredData.length / itemsPerPage);
-  const startIndex = (currentPage - 1) * itemsPerPage;
-  const endIndex = startIndex + itemsPerPage;
-  const currentData = filteredData.slice(startIndex, endIndex);
 
   if (isLoading) {
     return (
@@ -223,8 +224,6 @@ export const FileDataViewer: React.FC<FileDataViewerProps> = ({ filename, onClos
     );
   }
 
-  const headers = Object.keys(data[0]);
-
   return (
     <div style={{
       background: '#ffffff',
@@ -328,159 +327,26 @@ export const FileDataViewer: React.FC<FileDataViewerProps> = ({ filename, onClos
         </div>
       </div>
 
-      {/* Search */}
-      <div style={{
-        marginBottom: '20px',
-        display: 'flex',
-        gap: '16px',
-        alignItems: 'center',
-        flexWrap: 'wrap',
-      }}>
-        <input
-          type="text"
-          placeholder="Cari data..."
-          value={searchTerm}
-          onChange={(e) => setSearchTerm(e.target.value)}
-          style={{
-            padding: '8px 12px',
-            borderRadius: '6px',
-            border: '1px solid #d1d5db',
-            fontSize: '14px',
-            minWidth: '200px',
-          }}
-        />
-        
-        <span style={{
-          fontSize: '12px',
-          color: '#6b7280',
-          padding: '4px 8px',
-          background: '#f3f4f6',
-          borderRadius: '4px',
-        }}>
-          {filteredData.length} dari {data.length} records
-        </span>
-      </div>
-
-      {/* Original CSV Data Table */}
-      <div style={{
-        overflowX: 'auto',
-        border: '1px solid #e5e7eb',
-        borderRadius: '8px',
-        marginBottom: '20px',
-      }}>
-        <table style={{
-          width: '100%',
-          borderCollapse: 'collapse',
-          fontSize: '14px',
-        }}>
-          <thead>
-            <tr style={{
-              background: '#f9fafb',
-              borderBottom: '1px solid #e5e7eb',
-            }}>
-              <th style={{
-                padding: '12px 16px',
-                textAlign: 'left',
-                fontWeight: '600',
-                color: '#374151',
-                borderRight: '1px solid #e5e7eb',
-                minWidth: '60px',
-              }}>
-                No
-              </th>
-              {headers.map((header, index) => (
-                <th key={index} style={{
-                  padding: '12px 16px',
-                  textAlign: 'left',
-                  fontWeight: '600',
-                  color: '#374151',
-                  borderRight: '1px solid #e5e7eb',
-                  minWidth: '120px',
-                }}>
-                  {header}
-                </th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            {currentData.map((row, index) => (
-              <tr key={index} style={{
-                borderBottom: '1px solid #f3f4f6',
-                background: index % 2 === 0 ? '#ffffff' : '#f9fafb',
-              }}>
-                <td style={{
-                  padding: '12px 16px',
-                  borderRight: '1px solid #e5e7eb',
-                  color: '#6b7280',
-                  fontSize: '13px',
-                }}>
-                  {startIndex + index + 1}
-                </td>
-                {headers.map((header, headerIndex) => (
-                  <td key={headerIndex} style={{
-                    padding: '12px 16px',
-                    borderRight: '1px solid #e5e7eb',
-                    color: '#374151',
-                    fontSize: '13px',
-                  }}>
-                    {formatValue(row[header])}
-                  </td>
-                ))}
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-
-      {/* Pagination */}
-      {totalPages > 1 && (
-        <div style={{
-          display: 'flex',
-          justifyContent: 'center',
-          alignItems: 'center',
-          gap: '8px',
-        }}>
-          <button
-            onClick={() => setCurrentPage(prev => Math.max(prev - 1, 1))}
-            disabled={currentPage === 1}
-            style={{
-              padding: '8px 12px',
-              border: '1px solid #d1d5db',
-              background: currentPage === 1 ? '#f3f4f6' : '#ffffff',
-              color: currentPage === 1 ? '#9ca3af' : '#374151',
-              borderRadius: '6px',
-              cursor: currentPage === 1 ? 'not-allowed' : 'pointer',
-              fontSize: '13px',
-            }}
-          >
-            Previous
-          </button>
-
-          <span style={{
-            padding: '8px 12px',
-            fontSize: '13px',
-            color: '#6b7280',
-          }}>
-            Halaman {currentPage} dari {totalPages}
-          </span>
-
-          <button
-            onClick={() => setCurrentPage(prev => Math.min(prev + 1, totalPages))}
-            disabled={currentPage === totalPages}
-            style={{
-              padding: '8px 12px',
-              border: '1px solid #d1d5db',
-              background: currentPage === totalPages ? '#f3f4f6' : '#ffffff',
-              color: currentPage === totalPages ? '#9ca3af' : '#374151',
-              borderRadius: '6px',
-              cursor: currentPage === totalPages ? 'not-allowed' : 'pointer',
-              fontSize: '13px',
-            }}
-          >
-            Next
-          </button>
-        </div>
-      )}
+      {/* Editable Data Table */}
+      <EditableDataTable 
+        data={financialMetrics}
+        onDataUpdate={async (updatedData) => {
+          setFinancialMetrics(updatedData);
+          
+          // Save updated data to backend
+          try {
+            const result = await financialAnalysisAPI.updateCSVData(filename, updatedData);
+            if (result.success) {
+              console.log('✅ Data berhasil disimpan:', result.message);
+              // Re-run financial analysis with updated data
+              await runFinancialAnalysis();
+            }
+          } catch (error) {
+            console.error('❌ Gagal menyimpan data:', error);
+            setError('Gagal menyimpan perubahan data. Pastikan backend berjalan.');
+          }
+        }}
+      />
 
       {/* Financial Analysis Table */}
       {analysisData && (

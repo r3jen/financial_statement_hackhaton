@@ -110,6 +110,9 @@ def add_financial_ratios(df, summary_df):
         equity = get_value('jumlah equitas', year)
         cpltd_value = get_value('utang jangka panjang yang jatuh tempo dalam setahun', year)
 
+        tax_income = get_value('beban pajak penghasilan', year)
+        net_profit = get_value('laba bersih / net profit', year)
+
         # Kalkulasi sesuai rumus yang diberikan
         
         # 1. Revenue Growth
@@ -122,7 +125,7 @@ def add_financial_ratios(df, summary_df):
         current_ratio = current_assets / current_liabilities * 100 if current_liabilities != 0 else 0
         
         # 3. EBITDA = [laba sebelum pajak / profit before tax] + bunga pinjaman (rupiah) + jumlah beban penyusutan
-        ebitda = profit_before_tax + interest_expense_rupiah + depreciation
+        ebitda = depreciation + net_profit + interest_expense_rupiah + tax_income
         
         # 4. Interest Cover = EBITDA / bunga pinjaman (rupiah)
         interest_cover = ebitda / interest_expense_rupiah if interest_expense_rupiah != 0 else 0
