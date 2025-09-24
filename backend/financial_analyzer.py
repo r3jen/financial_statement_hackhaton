@@ -5,8 +5,8 @@ import requests
 
 # ===================== CONFIG =====================
 # >> Pakai ENV VAR untuk keamanan <<
-MISTRAL_API_KEY = os.getenv("MISTRAL_API_KEY") or "o2wEYMTlgPGsG7QsXmkiqOf190i1uZY6"
-GROQ_API_KEY = os.getenv("GROQ_API_KEY") or "YOUR_GROQ_API_KEY_HERE"
+MISTRAL_API_KEY = os.getenv("MISTRAL_API_KEY") 
+GROQ_API_KEY = os.getenv("GROQ_API_KEY") 
 
 # Model Llama 70B dari GroqCloud
 GROQ_MODEL = "llama3-70b-8192"

@@ -1,150 +1,78 @@
-# Financial Ratio Analysis Backend
+# Backend - Financial Ratio Demo
 
-Backend FastAPI untuk analisis rasio keuangan menggunakan OCR dan AI.
+Backend API untuk aplikasi analisis rasio keuangan menggunakan GroqCloud Llama 70B.
 
-## Fitur
+## 🦙 AI Models
 
-- **OCR Processing**: Menggunakan Mistral AI untuk ekstraksi teks dari PDF
-- **AI Analysis**: Menggunakan Google Gemini untuk analisis data keuangan
-- **PDF Upload**: Endpoint untuk upload multiple file PDF
-- **CSV Export**: Hasil analisis disimpan dalam format CSV
-- **RESTful API**: API yang mudah digunakan dengan dokumentasi otomatis
+- **GroqCloud Llama 70B** - Analisis keuangan dan insights
+- **Mistral AI** - OCR untuk ekstraksi teks dari PDF
 
-## Teknologi
+## 📋 Setup
 
-- **FastAPI**: Framework web modern dan cepat
-- **Mistral AI**: OCR untuk ekstraksi teks dari PDF
-- **Google Gemini**: AI untuk analisis dan ekstraksi data keuangan
-- **Pandas**: Processing dan export data ke CSV
-- **Uvicorn**: ASGI server untuk production
-
-## Instalasi
-
-1. **Install dependencies:**
-   ```bash
-   pip install -r requirements.txt
-   ```
-
-2. **Setup environment variables:**
-   - `MISTRAL_API_KEY`: API key untuk Mistral AI
-   - `GEMINI_API_KEY`: API key untuk Google Gemini
-
-## Menjalankan Server
-
-### Development Mode
+### 1. Environment Variables
 ```bash
-python run.py
+# Copy template
+cp env_example.txt .env
+
+# Edit dengan API keys Anda
+MISTRAL_API_KEY=your_mistral_key
+GROQ_API_KEY=your_groq_key
+PORT=8000
 ```
 
-### Production Mode
+### 2. Install Dependencies
 ```bash
-uvicorn main:app --host 0.0.0.0 --port 8000
+pip install -r requirements.txt
 ```
 
-## API Endpoints
-
-### 1. Root
-- **GET** `/` - Informasi API dan endpoints yang tersedia
-
-### 2. Health Check
-- **GET** `/health` - Status kesehatan API
-
-### 3. Analisis Dokumen
-- **POST** `/analyze` - Upload dan analisis file PDF
-  - Body: `files` (List[UploadFile])
-  - Response: JSON dengan hasil analisis
-
-### 4. Hasil Analisis
-- **GET** `/results` - List semua file hasil analisis
-- **GET** `/results/{filename}` - Download file CSV hasil
-
-### 5. Sample Data
-- **GET** `/sample-data` - Data sample untuk testing
-
-## Dokumentasi API
-
-Setelah server berjalan, buka:
-- **Swagger UI**: http://localhost:8000/docs
-- **ReDoc**: http://localhost:8000/redoc
-
-## Struktur Folder
-
-```
-backend/
-├── main.py                 # FastAPI server utama
-├── financial_analyzer.py   # Logic analisis keuangan
-├── run.py                  # Script untuk menjalankan server
-├── requirements.txt        # Dependencies
-├── README.md              # Dokumentasi ini
-├── result/                # Folder hasil analisis (CSV)
-└── temp_uploads/          # Folder temporary untuk upload
-```
-
-## Contoh Penggunaan
-
-### Upload dan Analisis PDF
+### 3. Run Server
 ```bash
-curl -X POST "http://localhost:8000/analyze" \
-  -H "accept: application/json" \
-  -H "Content-Type: multipart/form-data" \
-  -F "files=@laporan_keuangan.pdf"
+python main.py
 ```
 
-### Download Hasil CSV
+## 🔧 API Endpoints
+
+### PDF Analysis
 ```bash
-curl -X GET "http://localhost:8000/results/financial_analysis_result.csv" \
-  --output hasil_analisis.csv
+POST /analyze
+# Upload PDF files untuk analisis
 ```
 
-## Metrik Keuangan yang Dianalisis
+### CSV Analysis
+```bash
+POST /analyze-csv
+# Analisis file CSV yang tersedia
+```
 
-1. Jumlah asset lancar
-2. Jumlah kewajiban jangka panjang
-3. Jumlah kewajiban jangka pendek
-4. Utang jangka panjang yang jatuh tempo dalam setahun
-5. Jumlah equitas
-6. Piutang usaha
-7. Persediaan
-8. Hutang usaha
-9. Biaya yang masih harus dibayar
-10. Laba atau rugi usaha
-11. Jumlah beban penyusutan
-12. Beban pajak penghasilan
-13. Bunga pinjaman (rupiah)
-14. Pendapatan / penjualan / revenue / sales
-15. HPP / COGS / harga pokok penjualan
-16. Laba kotor / gross profit
-17. Laba usaha / operating income
-18. Laba sebelum pajak / profit before tax
-19. Laba bersih / net profit
+### Financial Insights
+```bash
+POST /financial-insights
+# Generate AI insights dari data keuangan
+```
 
-## Error Handling
+### Results
+```bash
+GET /results
+# List semua file hasil analisis
+```
 
-- **400**: File tidak valid atau tidak ada file
-- **404**: File hasil tidak ditemukan
-- **500**: Error internal server
+## 📊 Features
 
-## Security Notes
+- **PDF OCR** - Ekstraksi data dari dokumen keuangan
+- **Financial Ratios** - Kalkulasi rasio likuiditas, profitabilitas
+- **AI Insights** - Analisis mendalam dengan Llama 70B
+- **Working Capital Cycle** - Analisis siklus modal kerja
+- **Multi-year Analysis** - Analisis trend keuangan
 
-- Dalam production, ganti `allow_origins=["*"]` dengan domain yang spesifik
-- Gunakan environment variables untuk API keys
-- Implementasikan rate limiting jika diperlukan
-- Validasi file size dan tipe file
+## 🛠️ Core Files
 
-## Troubleshooting
+- `main.py` - FastAPI application dan endpoints
+- `financial_analyzer.py` - PDF analysis dengan OCR + AI
+- `financial_analysis.py` - CSV analysis dan kalkulasi rasio
+- `financial_health_advisor.py` - AI insights dengan Llama 70B
 
-### Error "No working Gemini model found"
-- Pastikan API key Gemini valid
-- Cek koneksi internet
-- Coba model Gemini yang berbeda
+## 🔐 Security
 
-### Error OCR
-- Pastikan file PDF tidak corrupt
-- Cek API key Mistral
-- Pastikan file PDF berisi teks (bukan scan gambar)
-
-### Memory Issues
-- Kurangi jumlah file yang diupload sekaligus
-- Pastikan file PDF tidak terlalu besar
-- Monitor penggunaan memory server
-
+- API keys menggunakan environment variables
+- File .env di-ignore oleh Git
+- Konfigurasi aman untuk production
