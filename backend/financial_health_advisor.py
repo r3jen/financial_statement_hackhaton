@@ -4,7 +4,7 @@ from typing import Dict, List, Any, Optional
 
 # Use same config as existing financial_analyzer.py
 import os
-GROQ_API_KEY = os.getenv("GROQ_API_KEY") or "YOUR_GROQ_API_KEY_HERE"
+GROQ_API_KEY = os.getenv("GROQ_API_KEY") 
 
 # Model Llama 70B dari GroqCloud
 GROQ_MODEL = "llama3-70b-8192"
