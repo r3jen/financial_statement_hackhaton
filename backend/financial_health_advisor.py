@@ -1,24 +1,30 @@
 import json
-import google.generativeai as genai
+import requests
 from typing import Dict, List, Any, Optional
 
 # Use same config as existing financial_analyzer.py
-GEMINI_API_KEY = "AIzaSyD_XOizenuyw75O4Q5tuOWdEExtSz3hHUQ"
+import os
+GROQ_API_KEY = os.getenv("GROQ_API_KEY") or "YOUR_GROQ_API_KEY_HERE"
 
-GEN_CFG = {
+# Model Llama 70B dari GroqCloud
+GROQ_MODEL = "llama3-70b-8192"
+GROQ_API_URL = "https://api.groq.com/openai/v1/chat/completions"
+
+GROQ_CONFIG = {
     "temperature": 0.1,  # Lower temperature for more consistent financial analysis
     "top_p": 0.95,
-    "top_k": 40,
-    "max_output_tokens": 4096,
+    "max_tokens": 4096,
 }
 
 class FinancialHealthAdvisor:
     def __init__(self):
-        genai.configure(api_key=GEMINI_API_KEY)
-        self.model = genai.GenerativeModel(model_name="gemini-2.5-pro", generation_config=GEN_CFG)
+        self.groq_api_key = GROQ_API_KEY
+        self.groq_model = GROQ_MODEL
+        self.groq_api_url = GROQ_API_URL
+        self.groq_config = GROQ_CONFIG
     
     def format_financial_context(self, analysis_data: List[Dict]) -> str:
-        """Format analysis data untuk context Gemini - dinamis untuk semua tahun"""
+        """Format analysis data untuk context GroqCloud Llama 70B - dinamis untuk semua tahun"""
         try:
             # Detect available years dynamically
             year_columns = set()
@@ -53,7 +59,7 @@ class FinancialHealthAdvisor:
                 
                 sections[current_section].append(row)
             
-            # Format untuk Gemini
+            # Format untuk GroqCloud Llama 70B
             context = "=== FINANCIAL ANALYSIS SUMMARY ===\n\n"
             context += f"Periode Analisis: {', '.join(year_columns)}\n\n"
             
@@ -99,7 +105,7 @@ class FinancialHealthAdvisor:
             return "Error formatting financial data"
     
     def create_analysis_prompt(self, financial_context: str) -> str:
-        """Create structured prompt untuk Gemini - dinamis untuk semua tahun"""
+        """Create structured prompt untuk GroqCloud Llama 70B - dinamis untuk semua tahun"""
         return f"""
 Anda adalah expert financial analyst berpengalaman. Analisis data keuangan perusahaan berikut dan berikan insights mendalam dalam bahasa Indonesia.
 
@@ -163,8 +169,31 @@ PANDUAN ANALISIS:
 Berikan HANYA response JSON yang valid, tanpa teks tambahan.
 """
     
-    def parse_gemini_response(self, response_text: str) -> Dict[str, Any]:
-        """Parse dan validate response dari Gemini"""
+    def generate_with_groq(self, prompt: str) -> str:
+        """Generate response menggunakan GroqCloud Llama 70B"""
+        headers = {
+            'Authorization': f'Bearer {self.groq_api_key}',
+            'Content-Type': 'application/json'
+        }
+        data = {
+            'model': self.groq_model,
+            'messages': [{"role": "user", "content": prompt}],
+            'temperature': self.groq_config["temperature"],
+            'top_p': self.groq_config["top_p"],
+            'max_tokens': self.groq_config["max_tokens"]
+        }
+        
+        response = requests.post(self.groq_api_url, headers=headers, json=data, timeout=120)
+        response.raise_for_status()
+        
+        result = response.json()
+        if result.get("choices") and result["choices"][0].get("message"):
+            return result["choices"][0]["message"]["content"]
+        else:
+            raise Exception("Invalid response format from GroqCloud")
+
+    def parse_groq_response(self, response_text: str) -> Dict[str, Any]:
+        """Parse dan validate response dari GroqCloud Llama 70B"""
         try:
             # Clean response text (remove markdown formatting if any)
             cleaned_text = response_text.strip()
@@ -188,13 +217,13 @@ Berikan HANYA response JSON yang valid, tanpa teks tambahan.
             
         except json.JSONDecodeError as e:
             print(f"JSON parsing error: {e}")
-            return self.create_fallback_response("Invalid JSON response dari Gemini")
+            return self.create_fallback_response("Invalid JSON response dari GroqCloud")
         except Exception as e:
             print(f"Response parsing error: {e}")
             return self.create_fallback_response(f"Error parsing response: {str(e)}")
     
     def create_fallback_response(self, error_msg: str) -> Dict[str, Any]:
-        """Create fallback response jika Gemini gagal"""
+        """Create fallback response jika GroqCloud gagal"""
         return {
             "overall_assessment": {
                 "health_score": "N/A",
@@ -223,24 +252,24 @@ Berikan HANYA response JSON yang valid, tanpa teks tambahan.
         try:
             print("🤖 Starting AI financial health analysis...")
             
-            # Format context untuk Gemini
+            # Format context untuk GroqCloud Llama 70B
             financial_context = self.format_financial_context(analysis_data)
             print(f"📊 Context prepared: {len(financial_context)} characters")
             
             # Create prompt
             prompt = self.create_analysis_prompt(financial_context)
             
-            # Generate analysis dengan Gemini
-            print("🧠 Generating insights with Gemini...")
-            response = self.model.generate_content(prompt)
+            # Generate analysis dengan GroqCloud Llama 70B
+            print("🧠 Generating insights with GroqCloud Llama 70B...")
+            response_text = self.generate_with_groq(prompt)
             
-            if not response or not response.text:
-                raise Exception("Empty response dari Gemini")
+            if not response_text:
+                raise Exception("Empty response dari GroqCloud")
             
-            print("✅ Gemini response received")
+            print("✅ GroqCloud response received")
             
             # Parse response
-            insights = self.parse_gemini_response(response.text)
+            insights = self.parse_groq_response(response_text)
             
             return {
                 "success": True,

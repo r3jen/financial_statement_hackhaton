@@ -1,46 +1,74 @@
 import os, re, json, time, base64
 import pandas as pd
 from mistralai import Mistral
-import google.generativeai as genai
+import requests
 
 # ===================== CONFIG =====================
 # >> Pakai ENV VAR untuk keamanan <<
-# MISTRAL_API_KEY = os.getenv("MISTRAL_API_KEY") or "REPLACE_ME"
-# GEMINI_API_KEY  = os.getenv("GEMINI_API_KEY") or "REPLACE_ME"
+MISTRAL_API_KEY = os.getenv("MISTRAL_API_KEY") or "o2wEYMTlgPGsG7QsXmkiqOf190i1uZY6"
+GROQ_API_KEY = os.getenv("GROQ_API_KEY") or "YOUR_GROQ_API_KEY_HERE"
 
-MISTRAL_API_KEY = "o2wEYMTlgPGsG7QsXmkiqOf190i1uZY6"
-GEMINI_API_KEY = "AIzaSyD_XOizenuyw75O4Q5tuOWdEExtSz3hHUQ"
+# Model Llama 70B dari GroqCloud
+GROQ_MODEL = "llama3-70b-8192"
+GROQ_API_URL = "https://api.groq.com/openai/v1/chat/completions"
 
-genai.configure(api_key=GEMINI_API_KEY)
-
-# Model Gemini yang ingin dicoba (urutkan dari yang kamu suka duluan)
-GEMINI_CANDIDATES = [
-    "gemini-2.5-pro",
-    "gemini-2.5-flash",
-    "gemini-2.0-flash",
-    "gemini-1.5-pro",
-    "gemini-1.5-flash",
-]
-
-GEN_CFG = {
+GROQ_CONFIG = {
     "temperature": 0,
     "top_p": 0.95,
-    "top_k": 40,
-    "max_output_tokens": 8192,
+    "max_tokens": 8192,
 }
 
 # ===================== HELPERS =====================
-def get_gemini_model():
-    for m in GEMINI_CANDIDATES:
-        try:
-            model = genai.GenerativeModel(model_name=m, generation_config=GEN_CFG)
-            r = model.generate_content("Respond only with: OK")
-            if hasattr(r, "text") and r.text.strip().upper().startswith("OK"):
-                print(f"✅ Gemini ready: {m}")
-                return model
-        except Exception as e:
-            print(f"⚠️ Gemini {m} fail: {e}")
-    raise RuntimeError("No working Gemini model found")
+def get_groq_model():
+    """Test koneksi ke GroqCloud dan return model config"""
+    try:
+        headers = {
+            'Authorization': f'Bearer {GROQ_API_KEY}',
+            'Content-Type': 'application/json'
+        }
+        data = {
+            'model': GROQ_MODEL,
+            'messages': [{"role": "user", "content": "Respond only with: OK"}],
+            'temperature': GROQ_CONFIG["temperature"],
+            'max_tokens': 50
+        }
+        
+        response = requests.post(GROQ_API_URL, headers=headers, json=data, timeout=30)
+        response.raise_for_status()
+        
+        result = response.json()
+        if result.get("choices") and result["choices"][0].get("message", {}).get("content", "").strip().upper().startswith("OK"):
+            print(f"✅ GroqCloud Llama 70B ready: {GROQ_MODEL}")
+            return True
+        else:
+            raise Exception("Invalid response format")
+            
+    except Exception as e:
+        print(f"⚠️ GroqCloud connection failed: {e}")
+        raise RuntimeError(f"GroqCloud Llama 70B tidak tersedia: {e}")
+
+def generate_with_groq(prompt: str) -> str:
+    """Generate response menggunakan GroqCloud Llama 70B"""
+    headers = {
+        'Authorization': f'Bearer {GROQ_API_KEY}',
+        'Content-Type': 'application/json'
+    }
+    data = {
+        'model': GROQ_MODEL,
+        'messages': [{"role": "user", "content": prompt}],
+        'temperature': GROQ_CONFIG["temperature"],
+        'top_p': GROQ_CONFIG["top_p"],
+        'max_tokens': GROQ_CONFIG["max_tokens"]
+    }
+    
+    response = requests.post(GROQ_API_URL, headers=headers, json=data, timeout=120)
+    response.raise_for_status()
+    
+    result = response.json()
+    if result.get("choices") and result["choices"][0].get("message"):
+        return result["choices"][0]["message"]["content"]
+    else:
+        raise Exception("Invalid response format from GroqCloud")
 
 def encode_pdf_to_base64(file_path: str) -> str:
     with open(file_path, "rb") as f:
@@ -142,8 +170,8 @@ def clean_json_text(text: str) -> str:
         return s[start:end+1]
     return s  # biar error jelas saat loads
 
-def analyze_single_file(model, path: str, retry=2, sleep_s=2):
-    """OCR → prompt → Gemini → parse JSON → return list[dict] of {{tahun, data:[...]}}"""
+def analyze_single_file(path: str, retry=2, sleep_s=2):
+    """OCR → prompt → GroqCloud Llama 70B → parse JSON → return list[dict] of {{tahun, data:[...]}}"""
     ocr_text = run_mistral_ocr_single(path)
     if not ocr_text:
         return []
@@ -155,10 +183,10 @@ def analyze_single_file(model, path: str, retry=2, sleep_s=2):
     prompt = build_prompt_for_values(ocr_text)
     for i in range(retry):
         try:
-            r = model.generate_content(prompt)
-            if not hasattr(r, "text") or not r.text:
-                raise RuntimeError("Empty response from Gemini")
-            cleaned = clean_json_text(r.text)
+            response_text = generate_with_groq(prompt)
+            if not response_text:
+                raise RuntimeError("Empty response from GroqCloud")
+            cleaned = clean_json_text(response_text)
             data = json.loads(cleaned)
             if isinstance(data, dict):
                 data = [data]  # normalisasi ke list
@@ -167,7 +195,7 @@ def analyze_single_file(model, path: str, retry=2, sleep_s=2):
                 assert "tahun" in entry and "data" in entry
             return data
         except Exception as e:
-            print(f"⚠️ Gemini parse fail ({os.path.basename(path)}), attempt {i+1}: {e}")
+            print(f"⚠️ GroqCloud parse fail ({os.path.basename(path)}), attempt {i+1}: {e}")
             time.sleep(sleep_s)
     return []
 
@@ -200,12 +228,13 @@ def deduplicate(records, prefer_nonzero=True):
 
 def analyze_pdf_files(pdf_files: list, output_dir: str = "result"):
     """Fungsi utama untuk menganalisis file PDF dan menyimpan hasil ke CSV"""
-    model = get_gemini_model()
+    # Test koneksi GroqCloud
+    get_groq_model()
     
     all_year_blocks = []
     for fp in pdf_files:
         print(f"\n=== Processing: {fp} ===")
-        blocks = analyze_single_file(model, fp, retry=3, sleep_s=3)
+        blocks = analyze_single_file(fp, retry=3, sleep_s=3)
         if blocks:
             all_year_blocks.extend(blocks)
         else:

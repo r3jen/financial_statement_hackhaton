@@ -389,7 +389,7 @@ async def generate_financial_insights(request: dict):
             "insights": result["insights"],
             "metadata": {
                 "data_points_analyzed": len(analysis_data),
-                "ai_model": "Gemini 2.0 Flash",
+                "ai_model": "GroqCloud Llama 70B",
                 "analysis_type": "Financial Health Assessment"
             }
         }
